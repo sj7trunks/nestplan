@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String       @id @default(uuid())
+  username            String       @unique
+  passwordHash        String
+  currentAge          Int
+  birthYear           Int
+  targetRetirementAge Int?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  accounts   Account[]
+  yearlyData YearlyData[]
+}
+
+model Account {
+  id                       String   @id @default(uuid())
+  userId                   String
+  name                     String
+  type                     String   // 401K, IRA, ROTH_IRA, BROKERAGE, CUSTOM
+  expectedInterestRate     Float    @default(0.07)
+  contributionAmount       Float    @default(0)
+  contributionIncreaseType String   @default("FIXED") // FIXED, PERCENTAGE
+  contributionIncreaseValue Float   @default(0)
+  contributionLimit        Float?
+  isActive                 Boolean  @default(true)
+  displayOrder             Int      @default(0)
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  yearlyData YearlyData[]
+
+  @@index([userId])
+}
+
+model YearlyData {
+  id                 String   @id @default(uuid())
+  userId             String
+  accountId          String
+  year               Int
+  startingAmount     Float    @default(0)
+  contributionAmount Float    @default(0)
+  endAmount          Float    @default(0)
+  interestRate       Float    @default(0.07)
+  isProjected        Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, accountId, year])
+  @@index([userId])
+  @@index([accountId])
+  @@index([year])
+}
+
+model ContributionLimit {
+  id            String @id @default(uuid())
+  accountType   String
+  year          Int
+  standardLimit Float
+  catchUpLimit  Float  @default(0)
+  catchUpAge    Int    @default(50)
+
+  @@unique([accountType, year])
+}
